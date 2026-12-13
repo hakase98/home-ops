@@ -25,3 +25,67 @@ tasks:
         chmod 600 "$tmp"
         mv "$tmp" "{{.KUBECONFIG_FILE}}"
         kubectl --kubeconfig "{{.KUBECONFIG_FILE}}" --context home get nodes -o wide
+
+  pvc-push:
+    desc: "推送本地文件或目录到 home 集群 PVC（PVC=<name> SRC=<path> [NS=default] [DEST=.]）"
+    silent: true
+    requires:
+      vars: ["PVC", "SRC"]
+    vars:
+      NS: '{{.NS | default "default"}}'
+      DEST: '{{.DEST | default "."}}'
+      IMAGE: "docker.io/utkuozdemir/pv-migrate-rsync:v3.9.0@sha256:4fd8f5c7d31c255af3d62068481ced465292fa12784ff46939dd286bbda93b94"
+    cmd: |
+      set -euo pipefail
+      ns={{.NS | shellQuote}}; pvc={{.PVC | shellQuote}}; src={{.SRC | shellQuote}}; dest={{.DEST | shellQuote}}
+      [ -e "$src" ] || { echo "本地路径不存在: $src" >&2; exit 1; }
+      kubectl --context home get pvc "$pvc" -n "$ns" >/dev/null
+      read -r node uid gid fsg <<< "$(kubectl --context home get pod -n "$ns" -o json | jq -r --arg pvc "$pvc" '
+        (first(.items[] | select(
+          (.status.phase == "Running" or .status.phase == "Pending")
+          and any(.spec.volumes[]?; .persistentVolumeClaim.claimName == $pvc)
+        )) // {})
+        | (.spec.securityContext.runAsGroup // .spec.containers[0].securityContext.runAsGroup // 1000) as $gid
+        | [
+            (.spec.nodeName // "-"),
+            (.spec.securityContext.runAsUser // .spec.containers[0].securityContext.runAsUser // 1000),
+            $gid,
+            (.spec.securityContext.fsGroup // $gid)
+          ] | @tsv
+      ')"
+      [ "$node" = "-" ] && node=""
+      pod="pvc-push-$$"
+      trap 'kubectl --context home delete pod "$pod" -n "$ns" --ignore-not-found --wait=false >/dev/null 2>&1' EXIT
+      kubectl --context home create -f - >/dev/null <<EOF
+      apiVersion: v1
+      kind: Pod
+      metadata:
+        name: ${pod}
+        namespace: ${ns}
+      spec:
+        restartPolicy: Never
+        terminationGracePeriodSeconds: 1
+        ${node:+nodeName: ${node}}
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: ${uid}
+          runAsGroup: ${gid}
+          fsGroup: ${fsg}
+          fsGroupChangePolicy: OnRootMismatch
+        containers:
+          - name: rsync
+            image: {{.IMAGE}}
+            command: ["sleep", "infinity"]
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities: { drop: ["ALL"] }
+            volumeMounts:
+              - { name: data, mountPath: /data }
+        volumes:
+          - { name: data, persistentVolumeClaim: { claimName: ${pvc} } }
+      EOF
+      kubectl --context home wait -n "$ns" --for=condition=Ready "pod/$pod" --timeout=120s >/dev/null
+      dest="${dest#/}"; dest="${dest%/}"; [ "$dest" = "." ] && dest=""
+      NS="$ns" rsync -a --no-owner --no-group --partial --mkpath --info=progress2 \
+        -e 'sh -c '\''exec kubectl --context home exec -i -n "$NS" "$0" -- "$@"'\''' \
+        {{.CLI_ARGS}} "$src" "${pod}:/data/${dest:+${dest}/}"
