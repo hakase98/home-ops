@@ -19,7 +19,7 @@ resources:
   # - ../../common/default/icloudpd # 使用immich管理备份
   - ../../common/default/immich
   - ../../common/default/it-tools
-  - ../../common/default/jellyfin
+  # - ../../common/default/jellyfin
   # - ../../common/default/kite
   # - ../../common/default/karakeep
   - ../../common/default/kromgo
@@ -36,7 +36,7 @@ resources:
   - ../../common/default/outside
   - ../../common/default/qbittorrent # 没流量了
   - ../../common/default/qui
-  - ../../common/default/plex
+  # - ../../common/default/plex
   - ../../common/default/sbtools-server
   # - ../../common/default/seafile
   # - ../../common/default/shlink
