@@ -21,6 +21,7 @@
         "/getmeili/meilisearch/", // karakeep
         "/zenika/alpine-chrome/", // karakeep
         "/librespeed/speedtest-rust/", // librespeed
+        "/metatube-community/metatube-server/", // metatube
         "/n8n-io/", // n8n
         "/calciumion/new-api/", // new-api
         "/ollama/ollama/", // ollama

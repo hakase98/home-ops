@@ -26,7 +26,7 @@ resources:
   # - ../../common/default/librespeed
   - ../../common/default/magpie
   - ../../common/default/memos
-  - ../../common/default/metatube
+  # - ../../common/default/metatube
   - ../../common/default/mosquitto # for frigate
   - ../../common/default/neko-master
   # - ../../common/default/n8n
