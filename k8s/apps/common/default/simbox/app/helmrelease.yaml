@@ -33,7 +33,7 @@ spec:
           app:
             image:
               repository: ghcr.io/shelken/simbox
-              tag: 0.1.4@sha256:0c2d012295b8b6c3667e06c2a75e8a3d2323ef4ecd630e0560bb5fca488eb058
+              tag: 0.1.5@sha256:9ddf827641c10b25401fff12221c78f286a7ff4500f337a32faf94226b205c72
             env:
               TZ: ${TIMEZONE}
               HOME: /data/simbox
@@ -47,8 +47,9 @@ spec:
               # K8s 不会创建 /.dockerenv，按官方容器指南显式指定 nonroot 模式以普通用户免特权运行
               # 参考: https://github.com/x86sim/x86sim/blob/v0.13.0/docs/USAGE.md#nixos-and-containers
               X86SIM_DARLING_MODE: nonroot
-              # 关闭后台自动 AOT 编译，避免与冷启动叠加吃满容器内存上限
+              # 关闭后台自动 AOT 编译与增量更新，避免与冷启动叠加吃满容器内存上限
               X86SIM_NO_AUTO_AOT: "1"
+              X86SIM_AOT_AUTOUPDATE: "0"
               # 默认仅挂载 compute,utility；Vulkan 需额外挂载 graphics capability
               # 参考: https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/docker-specialized.html#driver-capabilities
               NVIDIA_DRIVER_CAPABILITIES: compute,graphics,utility
