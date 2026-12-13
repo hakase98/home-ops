@@ -1,6 +1,7 @@
 min_version = "2024.9.5"
 
 [tools]
+kubectl = "1.37.2"
 krew = "0.5.0"
 flux2 = "2.9.4"
 helm = "4.2.4"
