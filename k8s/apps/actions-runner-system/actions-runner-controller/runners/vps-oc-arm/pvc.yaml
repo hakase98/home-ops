@@ -13,7 +13,7 @@ spec:
       storage: 15Gi
 ---
 # yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/batch/cronjob_v1.json
-# openebs-hostpath 未启用 ext4 prjquota，每周清理 14 天未修改的缓存防止占满 vps-oc-arm 磁盘触发 kubelet 驱逐
+# openebs-hostpath 未启用 ext4 prjquota，每周检查磁盘使用率，达 80% 时整体清空缓存重建，避免拆散工具树或占满磁盘触发 kubelet 驱逐
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -61,10 +61,13 @@ spec:
                 - -eu
                 - -c
                 - |
-                  du -sh /cache || true
-                  find /cache -mindepth 2 -type f -mtime +14 -delete
-                  find /cache -mindepth 2 -type d -empty -delete
-                  du -sh /cache || true
+                  df -h /cache
+                  used=$(df -P /cache | awk 'NR==2 {gsub(/%/, "", $5); print $5+0}')
+                  if [ "$used" -ge 80 ]; then
+                    chmod -R u+w /cache 2>/dev/null || true
+                    find /cache -mindepth 1 -maxdepth 1 -exec rm -rf {} +
+                    df -h /cache
+                  fi
               securityContext:
                 allowPrivilegeEscalation: false
                 readOnlyRootFilesystem: true
