@@ -1,0 +1,117 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+name: Grype
+
+on:
+  pull_request:
+    branches: ["main"]
+    paths:
+      - k8s/**
+      - .github/flate/**
+      - scripts/grype-scan.py
+      - .github/workflows/grype.yaml
+  schedule:
+    - cron: "37 3 * * 1"
+  workflow_dispatch: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  # renovate: datasource=docker depName=ghcr.io/anchore/grype
+  GRYPE_IMAGE: "ghcr.io/anchore/grype:v0.122.1@sha256:661583704a253c0448ed63998b5ea2cd9d5a76ee71eedc4aed439b8ce3e93a1c"
+  JQ_IMAGES: >-
+    .[]
+    | select(.kind | IN("Deployment","StatefulSet","DaemonSet","Job","CronJob","Pod"))
+    | (.metadata.namespace // "default") as $ns
+    | (.spec.template.spec // .spec.jobTemplate.spec.template.spec // .spec)
+    | (.containers[]?, .initContainers[]?, .ephemeralContainers[]?)
+    | .image // empty
+    | "\(.)\t\($ns)"
+
+jobs:
+  scan-pr:
+    if: ${{ github.event_name == 'pull_request' }}
+    name: Grype (PR)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout PR branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: pull
+          persist-credentials: false
+
+      - name: Checkout base branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: base
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+
+      - name: Setup flate
+        uses: home-operations/flate/action@618e44b5785f81a16f64217f0323f0934d638580 # v0.8.2
+        with:
+          version: "0.7.3"
+          base: ""
+          cache: "true"
+
+      - name: Scan changed images
+        run: |
+          set -euo pipefail
+          extract() {
+            flate build --no-progress -o json \
+              --path "$1/k8s/clusters/home" \
+              --supply "$1/.github/flate/inputs.yaml" \
+              --skip-kinds Secret \
+              | jq -r "$JQ_IMAGES" | sort -u -t$'\t' -k1,1
+          }
+          extract base | cut -f1 > /tmp/base-imgs.txt
+          extract pull > /tmp/pull-imgs.tsv
+          awk -F'\t' 'NR==FNR{seen[$1]=1; next} !($1 in seen)' /tmp/base-imgs.txt /tmp/pull-imgs.tsv \
+            | python3 pull/scripts/grype-scan.py --title "Grype Image Scan (PR)" >> "$GITHUB_STEP_SUMMARY"
+
+  scan-scheduled:
+    if: ${{ github.event_name != 'pull_request' }}
+    name: Grype (All Enabled Images)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      # https://github.com/github/codeql-action/tree/main/upload-sarif
+      security-events: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup flate
+        uses: home-operations/flate/action@618e44b5785f81a16f64217f0323f0934d638580 # v0.8.2
+        with:
+          version: "0.7.3"
+          base: ""
+          cache: "true"
+
+      - name: Scan all enabled images and generate SARIF
+        run: |
+          set -euo pipefail
+          flate build --no-progress -o json \
+            --path k8s/clusters/home \
+            --supply .github/flate/inputs.yaml \
+            --skip-kinds Secret \
+            | jq -r "$JQ_IMAGES" | sort -u -t$'\t' -k1,1 \
+            | python3 scripts/grype-scan.py --title "Grype Image Scan (All Enabled Images)" --sarif grype.sarif >> "$GITHUB_STEP_SUMMARY"
+          jq -e '.version == "2.1.0" and (.runs[0].results | type == "array")' grype.sarif >/dev/null
+
+      - name: Upload to GitHub Security
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          sarif_file: grype.sarif
+          category: grype-images
