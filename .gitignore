@@ -39,7 +39,6 @@ Temporary Items
 .idea
 
 kubeconfig
-.krew/
 _out/**
 .claude/settings.local.json
 

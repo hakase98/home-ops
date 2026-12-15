@@ -94,7 +94,7 @@ Homelab GitOps 仓库，声明式管理 Kubernetes 集群、基础设施、应�
 ## 常用命令
 
 ```bash
-mise install && mise run setup   # 安装 CLI、git hooks 与项目内 krew 插件
+mise install && mise run setup   # 安装 CLI、git hooks 与 krew 插件
 task --list                      # 查看全部 Task（未激活 mise 时加 mise exec --）
 task show-route                  # 查看网关与 HTTPRoute 映射
 ```
