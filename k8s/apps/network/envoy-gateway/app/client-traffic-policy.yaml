@@ -61,8 +61,7 @@ spec:
     http:
       requestReceivedTimeout: 0s
   tls:
-    # 临时保留 1.2 等待 NixOS/nixpkgs#597104 / #599762 合入 mise 2026.12.2+，见 #2016
-    minVersion: "1.2"
+    minVersion: "1.3"
     alpnProtocols:
       - h2
       - http/1.1
