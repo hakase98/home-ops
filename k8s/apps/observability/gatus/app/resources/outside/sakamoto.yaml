@@ -40,11 +40,9 @@ endpoints:
       - type: custom
   - name: nvidia-dls
     group: sakamoto
-    url: https://sakamoto.lan:5100/-/health
+    url: https://nvidia-dls.int.${MAIN_DOMAIN}/-/health
     method: HEAD
     interval: 1m
-    client:
-      insecure: true
     ui:
       hide-hostname: true
       hide-url: true
