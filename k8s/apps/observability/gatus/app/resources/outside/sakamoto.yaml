@@ -52,30 +52,22 @@ endpoints:
       - "[STATUS] == 405" # HEAD 请求
     alerts:
       - type: custom
-  - name: kopia
+  - &kopia
+    name: kopia
     group: sakamoto
-    url: http://sakamoto.lan:51515/
-    method: HEAD
+    url: http://sakamoto.lan:51515/api/v1/repo/status
     interval: 1m
     ui:
       hide-hostname: true
       hide-url: true
     conditions:
-      - "[STATUS] == 200"
+      - "[STATUS] == 401"
+      - "[BODY] == Missing credentials."
     alerts:
       - type: custom
-  - name: kopia-local
-    group: sakamoto
-    url: http://sakamoto.lan:51516/
-    method: HEAD
-    interval: 1m
-    ui:
-      hide-hostname: true
-      hide-url: true
-    conditions:
-      - "[STATUS] == 200"
-    alerts:
-      - type: custom
+  - <<: *kopia
+    name: kopia-local
+    url: http://sakamoto.lan:51516/api/v1/repo/status
   - name: dockerproxy
     group: sakamoto
     url: http://sakamoto.lan:2575/_ping

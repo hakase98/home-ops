@@ -25,8 +25,10 @@ endpoints:
     method: HEAD
   - <<: *common
     name: kopia
-    url: http://ts-node-vps.network.svc:51515/
-    method: HEAD
+    url: http://ts-node-vps.network.svc:51515/api/v1/repo/status
+    conditions:
+      - "[STATUS] == 401"
+      - "[BODY] == any(Missing credentials., Invalid or missing CSRF token.)"
   - <<: *common
     name: vps-node-exporter
     url: "tcp://ts-node-vps.network.svc:9100"
