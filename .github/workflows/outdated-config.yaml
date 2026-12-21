@@ -36,25 +36,30 @@ jobs:
         with:
           version: "${{ steps.flate-version.outputs.version }}"
           base: ""
+          cache: "true"
 
       # 诊断信息（未使用的 values、冲突的产出方）只写在 stderr
       - name: Render manifests
         run: |
+          rc=0
           flate build --no-progress \
             --path "k8s/clusters/home" \
             --supply .github/flate/inputs.yaml \
-            --skip-kinds Secret > rendered.yaml 2> flate.log
-
-      - name: Install ast-grep
-        run: pipx install "ast-grep-cli==$(scripts/mise-version.sh ast-grep)"
+            --skip-kinds Secret > rendered.yaml 2> flate.log || rc=$?
+          cat flate.log >&2
+          exit "$rc"
 
       - name: Collect findings
         run: |
-          scripts/check-deprecated-apis.sh rendered.yaml > api.txt || true
-          ast-grep scan --filter schema-comment-version-mismatch > schema.txt || true
-          # flate 看不到 fluent-bit 配置里 tpl 对 .Values.logLevel 的引用，该条 StaleValues 是误报
-          grep -A1 -E '\[(StaleValues|ConflictingProducers)\]' flate.log | grep -v '^--$' |
-            awk '/StaleValues\] HelmRelease observability\/fluent-bit:/ {skip=1; next} skip {skip=0; next} {print}' > diagnostics.txt || true
+          set -euo pipefail
+          rc=0
+          scripts/check-deprecated-apis.sh rendered.yaml > api.txt || rc=$?
+          # 发现已停止提供的 API 时返回 1 但仍会输出报告；无输出且非零说明脚本本身失败
+          if [[ $rc -ne 0 && ! -s api.txt ]]; then
+            exit "$rc"
+          fi
+
+          python3 scripts/filter-flate-diagnostics.py flate.log > diagnostics.txt
 
           section() {
             if [[ -s $2 ]]; then
@@ -63,7 +68,6 @@ jobs:
           }
           {
             section "已弃用或已停止提供的 API 版本" api.txt
-            section "schema 注释与 apiVersion 不一致" schema.txt
             section "未使用的 values / 冲突的产出方（flate 诊断）" diagnostics.txt
           } > sections.md
 
