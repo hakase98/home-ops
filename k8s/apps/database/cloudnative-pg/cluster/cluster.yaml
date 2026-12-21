@@ -52,3 +52,18 @@ spec:
         enabled: true
         name: barman-cloud.cloudnative-pg.io
         parameters: *backupParameters
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/postgresql.cnpg.io/database_v1.json
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: pocket-id
+spec:
+  cluster:
+    name: postgres
+  name: pocket-id
+  owner: pocket-id
+  databaseReclaimPolicy: retain
+  extensions:
+    - name: citext
+      version: "1.8"
