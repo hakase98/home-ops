@@ -17,7 +17,7 @@ spec:
 apiVersion: postgresql.cnpg.io/v1
 kind: Backup
 metadata:
-  name: postgres-before-19-20261221
+  name: postgres-after-19-20261221
   annotations:
     kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
