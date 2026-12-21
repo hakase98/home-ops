@@ -28,9 +28,9 @@ spec:
         - alert: PGBackupOverdue
           annotations:
             summary: PostgreSQL base backup overdue for {{ $labels.job }}
-            description: No successful base backup in the last 26 hours or Barman backup metrics are missing.
+            description: No successful base backup in the last 8 days or Barman backup metrics are missing.
           expr: |-
-            time() - max by (job) (barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{job=~"database/(postgres|immich-db)"}) > 26 * 3600
+            time() - max by (job) (barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{job=~"database/(postgres|immich-db)"}) > 8 * 24 * 3600
             or absent(barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{job="database/postgres"})
             or absent(barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{job="database/immich-db"})
           for: 15m

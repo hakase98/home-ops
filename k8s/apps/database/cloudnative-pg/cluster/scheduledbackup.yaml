@@ -5,7 +5,7 @@ metadata:
   name: &name postgres
 spec:
   suspend: false
-  schedule: "0 15 18 * * *"
+  schedule: "@weekly"
   immediate: true
   backupOwnerReference: self
   cluster:

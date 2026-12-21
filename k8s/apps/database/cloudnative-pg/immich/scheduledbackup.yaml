@@ -5,7 +5,7 @@ metadata:
   name: &name immich-db
 spec:
   suspend: false
-  schedule: "0 45 18 * * *"
+  schedule: "@weekly"
   immediate: true
   backupOwnerReference: self
   cluster:
