@@ -84,6 +84,8 @@ spec:
               limits:
                 memory: 4Gi
     defaultPodOptions:
+      # 固定设备 hostname，避免 Deployment 重建 Pod 时随机后缀变化导致微信判定为新设备要求重新扫码
+      hostname: weixin-runtime
       # 当前以 remote 模式部署到 vps-oc-arm（入口默认仅走内网 envoy-internal + INTERNAL_DOMAIN）；未来回移内网节点时：
       # 1. 删除下方 nodeSelector 与 tolerations
       # 2. 将 persistence.config.storageClass 改为内网存储类（如 longhorn）
