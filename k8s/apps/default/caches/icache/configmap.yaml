@@ -37,7 +37,7 @@ data:
         uwsgi_temp_path /tmp/uwsgi;
         scgi_temp_path /tmp/scgi;
 
-        proxy_cache_path /cache levels=1:2 keys_zone=proxy_cache:100m max_size=10g inactive=30d use_temp_path=off;
+        proxy_cache_path /cache levels=1:2 keys_zone=proxy_cache:100m max_size=35g inactive=30d use_temp_path=off;
 
         # 只用集群 DNS：nginx 在多个 resolver 之间轮询，公共 DNS 会绕开节点的分流解析（ADR-0004）
         resolver kube-dns.kube-system.svc.cluster.local valid=300s ipv6=off;
