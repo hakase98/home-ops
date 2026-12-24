@@ -16,7 +16,28 @@ spec:
     cleanupOnFail: true
     remediation:
       retries: 3
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment
+              name: niks3
+            patch: |-
+              - op: add
+                path: /spec/template/spec/initContainers
+                value:
+                  - name: init-db
+                    image: ghcr.io/home-operations/postgres-init:19@sha256:b49e2f1f373d932ab41614633ac89fa506e5d21bb13cc18d9c96ca026e51f502
+                    envFrom:
+                      - secretRef:
+                          name: niks3-init-db-secret
+                    securityContext:
+                      allowPrivilegeEscalation: false
+                      readOnlyRootFilesystem: true
+                      capabilities: { drop: ["ALL"] }
   values:
+    deploymentAnnotations:
+      reloader.stakater.com/auto: "true"
     image:
       repository: ghcr.io/mic92/niks3
       tag: v1.19.0@sha256:732f9006ee9fb9a68fbffc9570e0d4b9766e451ff25451d7ff7ce465b95ef320
@@ -52,3 +73,12 @@ spec:
       schedule: "0 3 * * *"
       olderThan: 720h
       failedUploadsOlderThan: 6h
+      resources:
+        requests:
+          cpu: 10m
+          memory: 64Mi
+        limits:
+          memory: 256Mi
+    metrics:
+      serviceMonitor:
+        enabled: true

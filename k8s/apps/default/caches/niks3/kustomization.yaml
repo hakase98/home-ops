@@ -5,6 +5,5 @@ kind: Kustomization
 resources:
   - ./ocirepository.yaml
   - ./externalsecret.yaml
-  - ./job.yaml
   - ./helmrelease.yaml
   - ./httproute.yaml

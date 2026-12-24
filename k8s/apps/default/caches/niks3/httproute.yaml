@@ -8,7 +8,8 @@ metadata:
     gethomepage.dev/enabled: "true"
     gethomepage.dev/group: internal
     gethomepage.dev/name: niks3
-    gethomepage.dev/description: ""
+    gethomepage.dev/icon: nixos.svg
+    gethomepage.dev/description: "Nix binary cache"
 spec:
   hostnames: ["niks3.${INTERNAL_DOMAIN}"]
   parentRefs:
