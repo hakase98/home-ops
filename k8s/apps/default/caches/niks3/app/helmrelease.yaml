@@ -16,25 +16,6 @@ spec:
     cleanupOnFail: true
     remediation:
       retries: 3
-  postRenderers:
-    - kustomize:
-        patches:
-          - target:
-              kind: Deployment
-              name: niks3
-            patch: |-
-              - op: add
-                path: /spec/template/spec/initContainers
-                value:
-                  - name: init-db
-                    image: ghcr.io/home-operations/postgres-init:19@sha256:b49e2f1f373d932ab41614633ac89fa506e5d21bb13cc18d9c96ca026e51f502
-                    envFrom:
-                      - secretRef:
-                          name: niks3-init-db-secret
-                    securityContext:
-                      allowPrivilegeEscalation: false
-                      readOnlyRootFilesystem: true
-                      capabilities: { drop: ["ALL"] }
   values:
     deploymentAnnotations:
       reloader.stakater.com/auto: "true"
